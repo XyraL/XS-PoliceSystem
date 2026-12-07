@@ -6,18 +6,28 @@ local CANDIDATES = {
     'XS-Dispatch', 'ps-dispatch', 'qs-dispatch', 'cd_dispatch', 'core_dispatch', 'rcore_dispatch', 'linden_outlawalert',
 }
 
-do
+function Dispatch.Detect()
     local forced = Config.Bridges and Config.Bridges.dispatch or 'auto'
     if forced == 'none' then
         Dispatch.name = nil
     elseif forced ~= 'auto' then
         Dispatch.name = forced
     else
+        Dispatch.name = nil
         for _, r in ipairs(CANDIDATES) do
             if GetResourceState(r) == 'started' then Dispatch.name = r break end
         end
     end
+    return Dispatch.name
 end
+
+Dispatch.Detect()
+
+AddEventHandler('onResourceStart', function(resource)
+    for _, r in ipairs(CANDIDATES) do
+        if r == resource then Dispatch.Detect() return end
+    end
+end)
 
 local function jobs()
     local out = {}
@@ -106,6 +116,7 @@ Senders['linden_outlawalert'] = function(a)
 end
 
 function Dispatch.Forward(a)
+    if not Dispatch.name or GetResourceState(Dispatch.name) ~= 'started' then Dispatch.Detect() end
     local sender = Dispatch.name and Senders[Dispatch.name]
     if not sender or GetResourceState(Dispatch.name) ~= 'started' then return false end
     a.code = a.code or '10-99'

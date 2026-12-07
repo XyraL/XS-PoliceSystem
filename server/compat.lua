@@ -7,6 +7,14 @@ end
 function Compat.Alert(coords, text, camId)
     if not coords then return end
     local c = { x = coords.x + 0.0, y = coords.y + 0.0, z = coords.z + 0.0 }
+    if Dispatch.name == 'XS-Dispatch' or (not Dispatch.name and Dispatch.Detect() == 'XS-Dispatch') then
+        local cam = tonumber(camId)
+        local sent = Dispatch.Forward({
+            type = 'custom', code = '10-90', title = text ~= '' and text or Text('alert_title'),
+            description = cam and Text('alert_camera', { id = cam }) or text, coords = c, priority = 2,
+        })
+        if sent then return end
+    end
     for _, cop in ipairs(Framework.Cops(true)) do
         TriggerClientEvent('police:client:policeAlert', cop, vector3(c.x, c.y, c.z), text, camId)
         TriggerClientEvent('qb-phone:client:addPoliceAlert', cop, { title = Text('alert_title'), coords = c, description = text })
